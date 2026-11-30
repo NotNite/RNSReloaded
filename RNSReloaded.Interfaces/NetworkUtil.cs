@@ -29,35 +29,35 @@ public unsafe interface INetworkUtil {
     /// Creates and adds a protocol spec to the internal protocol map
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
-    /// <param name="callbackRef">Reference of the asset of the script to call upon recieving this message</param>
-    void addOnlineProtocol(string protocol, RValue callbackRef);
+    /// <param name="callbackRef">Name of script to call upon recieving this message</param>
+    void addOnlineProtocol(string protocol, string callbackRef);
 
     /// <summary>
     /// Creates and adds a protocol spec to the internal protocol map
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
-    /// <param name="callbackRef">Reference of the asset of the script to call upon recieving this message</param>
+    /// <param name="callbackRef">Name of script to call upon recieving this message</param>
     /// <param name="argv">List of arguments that will be sent to the callback</param>
-    void addOnlineProtocol(string protocol, RValue callbackRef, NetworkArgs[] argv);
+    void addOnlineProtocol(string protocol, string callbackRef, NetworkArgs[] argv);
 
     /// <summary>
     /// Creates and adds a protocol spec to the internal protocol map
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
-    /// <param name="callbackRef">Function reference of a custom script call upon recieving this message</param>
-    /// <remarks>The function signature should be void function(RValue) where the parameter is a ds_map</remarks>
-    /// <returns>Delegate that should be store so that it does not get garbage collected before being called</returns>
-    INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef);
+    /// <param name="callbackRef">Function reference of a custom script to call upon recieving this message</param>
+    /// <remarks>The function signature should be void function(RValue), where the RValue will be an empty ds_map</remarks>
+    /// <returns>Delegate that should be stored so that it does not get garbage collected before being called</returns>
+    CallbackDelegate addOnlineProtocol(string protocol, CallbackDelegate callbackRef);
 
     /// <summary>
     /// Creates and adds a protocol spec to the internal protocol map
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
-    /// <param name="callbackRef">Function reference of a custom script call upon recieving this message</param>
+    /// <param name="callbackRef">Function reference of a custom script to call upon recieving this message</param>
     /// <param name="argv">List of arguments that will be sent to the callback</param>
-    /// <remarks>The function signature should be void function(RValue) where the parameter is a ds_map</remarks>
-    ///     /// <returns>Delegate that should be store so that it does not get garbage collected before being called</returns>
-    INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef, NetworkArgs[] argv);
+    /// <remarks>The function signature should be void function(RValue), where the RValue is a ds_map holding the callback arguments</remarks>
+    /// <returns>Delegate that should be stored so that it does not get garbage collected before being called</returns>
+    CallbackDelegate addOnlineProtocol(string protocol, CallbackDelegate callbackRef, NetworkArgs[] argv);
 
     /// <summary>
     /// Creates a buffer and sends the protocol to everyone else
@@ -73,17 +73,19 @@ public unsafe interface INetworkUtil {
     void callOnlineProtocol(string protocol, RValue[] argv);
 
     /// <summary>
-    /// Adds the protocol to an existing protocol buffer
+    /// Adds the protocol to an existing protocol buffer to be called upon
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
     /// <param name="buffer">Buffer to add protocol to</param>
+    /// <remarks>Under the assumption that the buffer will sent to its destination on its own, as it's an existing buffer</remarks>
     void callOnlineProtocol(string protocol, RValue buffer);
 
     /// <summary>
-    /// Adds the protocol to an existing protocol buffer
+    /// Adds the protocol to an existing protocol buffer to be called upon
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
     /// <param name="buffer">Buffer to add protocol to</param>
     /// <param name="argv">List of arguments that will be sent to the callback</param>
+    /// <remarks>Under the assumption that the buffer will sent to its destination on its own, as it's an existing buffer</remarks>
     void callOnlineProtocol(string protocol, RValue buffer, RValue[] argv);
 }

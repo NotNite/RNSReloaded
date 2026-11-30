@@ -23,30 +23,40 @@ public unsafe class NetworkUtil : INetworkUtil {
 
         this.rnsReloaded.OnReady += () => {
             if (!this.rnsReloaded.addScriptHook("protobuild_set_dest", this.AddOnlineProtocolDetour, out this.addOnlineProtocolHook)) {
-                this.logger.PrintMessage("RNSReloaded: Failed to hook protobuild_set_dest", Color.Red);
+                this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to hook protobuild_set_dest", Color.Red);
             }
 
             if (!this.rnsReloaded.addRoutineHook("script_exists", this.BypassScriptExistsDetour, out this.bypassScriptExistsHook)) {
-                this.logger.PrintMessage("RNSReloaded: Failed to hook script_exists", Color.Red);
+                this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to hook script_exists", Color.Red);
             }
 
             if (!this.rnsReloaded.addRoutineHook("script_execute", this.CallCustomFunctionDetour, out this.callCustomFunctionHook)) {
-                this.logger.PrintMessage("RNSReloaded: Failed to hook script_execute", Color.Red);
+                this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to hook script_execute", Color.Red);
             }
         };
     }
 
-    public void addOnlineProtocol(string protocol, RValue callbackRef) {
-        this.customOnlineProtocols.Add(new(protocol, callbackRef, []));
+    public void addOnlineProtocol(string protocol, string callbackRef) {
+        var asset = this.rnsReloaded.ExecuteCodeFunction("asset_get_index", null, null, [callbackRef]);
+        if (asset.HasValue) {
+            this.customOnlineProtocols.Add(new(protocol, asset.Value, []));
+        } else {
+            this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to get asset of " + callbackRef, Color.Red);
+        }
     }
 
-    public void addOnlineProtocol(string protocol, RValue callbackRef, NetworkArgs[] argv) {
-        this.customOnlineProtocols.Add(new(protocol, callbackRef, argv));
+    public void addOnlineProtocol(string protocol, string callbackRef, NetworkArgs[] argv) {
+        var asset = this.rnsReloaded.ExecuteCodeFunction("asset_get_index", null, null, [callbackRef]);
+        if (asset.HasValue) {
+            this.customOnlineProtocols.Add(new(protocol, asset.Value, argv));
+        } else {
+            this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to get asset of " + callbackRef, Color.Red);
+        }
     }
 
     public INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef) {
         if (this.hooksRef.TryGetTarget(out var hooks)) {
-            var wrapper = hooks.CreateReverseWrapper<INetworkUtil.CallbackDelegate>(callbackRef);
+            var wrapper = hooks.CreateReverseWrapper(callbackRef);
             RValue callbackAddress = new(wrapper.NativeFunctionPtr);
 
             this.customOnlineProtocols.Add(new(protocol, callbackAddress, []));
@@ -56,7 +66,7 @@ public unsafe class NetworkUtil : INetworkUtil {
 
     public INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef, NetworkArgs[] argv) {
         if (this.hooksRef.TryGetTarget(out var hooks)) {
-            var wrapper = hooks.CreateReverseWrapper<INetworkUtil.CallbackDelegate>(callbackRef);
+            var wrapper = hooks.CreateReverseWrapper(callbackRef);
             RValue callbackAddress = new(wrapper.NativeFunctionPtr);
 
             this.customOnlineProtocols.Add(new(protocol, callbackAddress, argv));

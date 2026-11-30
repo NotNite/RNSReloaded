@@ -37,11 +37,11 @@ public unsafe class NetworkUtil : INetworkUtil {
     }
 
     public void addOnlineProtocol(string protocol, RValue callbackRef) {
-        this.customOnlineProtocols.Add(new("c_" + protocol, callbackRef, []));
+        this.customOnlineProtocols.Add(new(protocol, callbackRef, []));
     }
 
     public void addOnlineProtocol(string protocol, RValue callbackRef, NetworkArgs[] argv) {
-        this.customOnlineProtocols.Add(new("c_" + protocol, callbackRef, argv));
+        this.customOnlineProtocols.Add(new(protocol, callbackRef, argv));
     }
 
     public INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef) {
@@ -49,7 +49,7 @@ public unsafe class NetworkUtil : INetworkUtil {
             var wrapper = hooks.CreateReverseWrapper<INetworkUtil.CallbackDelegate>(callbackRef);
             RValue callbackAddress = new(wrapper.NativeFunctionPtr);
 
-            this.customOnlineProtocols.Add(new("c_" + protocol, callbackAddress, []));
+            this.customOnlineProtocols.Add(new(protocol, callbackAddress, []));
         }
         return callbackRef;
     }
@@ -59,7 +59,7 @@ public unsafe class NetworkUtil : INetworkUtil {
             var wrapper = hooks.CreateReverseWrapper<INetworkUtil.CallbackDelegate>(callbackRef);
             RValue callbackAddress = new(wrapper.NativeFunctionPtr);
 
-            this.customOnlineProtocols.Add(new("c_" + protocol, callbackAddress, argv));
+            this.customOnlineProtocols.Add(new(protocol, callbackAddress, argv));
         }
         return callbackRef;
     }
@@ -100,11 +100,11 @@ public unsafe class NetworkUtil : INetworkUtil {
     }
 
     public void callOnlineProtocol(string protocol) {
-        RValue[] args = ["c_" + protocol];
+        RValue[] args = [protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
         if (buffer.HasValue) {
-            args = [buffer.Value, "c_" + protocol];
+            args = [buffer.Value, protocol];
             this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
 
             args = [buffer.Value];
@@ -123,11 +123,11 @@ public unsafe class NetworkUtil : INetworkUtil {
     }
 
     public void callOnlineProtocol(string protocol, RValue[] argv) {
-        RValue[] args = ["c_" + protocol];
+        RValue[] args = [protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
         if (buffer.HasValue) {
-            args = [buffer.Value, "c_" + protocol, ..argv];
+            args = [buffer.Value, protocol, ..argv];
             this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
 
             args = [buffer.Value];
@@ -146,17 +146,17 @@ public unsafe class NetworkUtil : INetworkUtil {
     }
 
     public void callOnlineProtocol(string protocol, RValue buffer) {
-        RValue[] args = [buffer, "c_" + protocol];
+        RValue[] args = [buffer, protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 
         this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
     }
 
     public void callOnlineProtocol(string protocol, RValue buffer, RValue[] argv) {
-        RValue[] args = [buffer, "c_" + protocol];
+        RValue[] args = [buffer, protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 
-        args = [buffer, "c_" + protocol, ..argv];
+        args = [buffer, protocol, ..argv];
         this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
     }
 }

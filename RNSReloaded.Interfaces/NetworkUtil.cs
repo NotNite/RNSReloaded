@@ -86,6 +86,4 @@ public unsafe interface INetworkUtil {
     /// <param name="buffer">Buffer to add protocol to</param>
     /// <param name="argv">List of arguments that will be sent to the callback</param>
     void callOnlineProtocol(string protocol, RValue buffer, RValue[] argv);
-
-
 }

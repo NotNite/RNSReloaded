@@ -44,6 +44,26 @@ public unsafe class NetworkUtil : INetworkUtil {
         this.customOnlineProtocols.Add(new("c_" + protocol, callbackRef, argv));
     }
 
+    public INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef) {
+        if (this.hooksRef.TryGetTarget(out var hooks)) {
+            var wrapper = hooks.CreateReverseWrapper<INetworkUtil.CallbackDelegate>(callbackRef);
+            RValue callbackAddress = new(wrapper.NativeFunctionPtr);
+
+            this.customOnlineProtocols.Add(new("c_" + protocol, callbackAddress, []));
+        }
+        return callbackRef;
+    }
+
+    public INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef, NetworkArgs[] argv) {
+        if (this.hooksRef.TryGetTarget(out var hooks)) {
+            var wrapper = hooks.CreateReverseWrapper<INetworkUtil.CallbackDelegate>(callbackRef);
+            RValue callbackAddress = new(wrapper.NativeFunctionPtr);
+
+            this.customOnlineProtocols.Add(new("c_" + protocol, callbackAddress, argv));
+        }
+        return callbackRef;
+    }
+
     private RValue* AddOnlineProtocolDetour(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv) {
         returnValue = this.addOnlineProtocolHook!.OriginalFunction(self, other, returnValue, argc, argv);
 

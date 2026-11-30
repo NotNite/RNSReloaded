@@ -23,6 +23,8 @@ public readonly struct NetworkArgs(string name, TypeToProtobuildType type, RValu
 }
 
 public unsafe interface INetworkUtil {
+    public delegate void CallbackDelegate(RValue dsmap);
+
     /// <summary>
     /// Creates and adds a protocol spec to the internal protocol map
     /// </summary>

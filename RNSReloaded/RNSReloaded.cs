@@ -50,7 +50,7 @@ public unsafe class RNSReloaded : IRNSReloaded, IDisposable {
         this.utils = new Util(this, this.logger);
         this.battleScripts = new BattleScripts(this, this.utils, this.logger);
         this.battlePatterns = new BattlePatterns(this, this.utils, this.logger);
-        this.networkUtils = new NetworkUtil(this, this.logger);
+        this.networkUtils = new NetworkUtil(this, this.hooksRef, this.logger);
     }
 
     public void Dispose() {

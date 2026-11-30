@@ -8,28 +8,40 @@ namespace RNSReloaded;
 
 public unsafe class NetworkUtil : INetworkUtil {
     private readonly IRNSReloaded rnsReloaded;
+    private readonly WeakReference<IReloadedHooks> hooksRef;
     private readonly ILoggerV1 logger;
 
     private readonly List<Tuple<string, RValue, NetworkArgs[]>> customOnlineProtocols = [];
     private IHook<ScriptDelegate>? addOnlineProtocolHook;
+    private IHook<RoutineDelegate>? bypassScriptExistsHook;
+    private IHook<RoutineDelegate>? callCustomFunctionHook;
 
-    public NetworkUtil(IRNSReloaded rnsReloaded, ILoggerV1 logger) {
+    public NetworkUtil(IRNSReloaded rnsReloaded, WeakReference<IReloadedHooks> hooksRef, ILoggerV1 logger) {
         this.rnsReloaded = rnsReloaded;
+        this.hooksRef = hooksRef;
         this.logger = logger;
 
         this.rnsReloaded.OnReady += () => {
             if (!this.rnsReloaded.addScriptHook("protobuild_set_dest", this.AddOnlineProtocolDetour, out this.addOnlineProtocolHook)) {
                 this.logger.PrintMessage("RNSReloaded: Failed to hook protobuild_set_dest", Color.Red);
             }
+
+            if (!this.rnsReloaded.addRoutineHook("script_exists", this.BypassScriptExistsDetour, out this.bypassScriptExistsHook)) {
+                this.logger.PrintMessage("RNSReloaded: Failed to hook script_exists", Color.Red);
+            }
+
+            if (!this.rnsReloaded.addRoutineHook("script_execute", this.CallCustomFunctionDetour, out this.callCustomFunctionHook)) {
+                this.logger.PrintMessage("RNSReloaded: Failed to hook script_execute", Color.Red);
+            }
         };
     }
 
     public void addOnlineProtocol(string protocol, RValue callbackRef) {
-        _ = this.customOnlineProtocols.Append(new(protocol, callbackRef, []));
+        this.customOnlineProtocols.Add(new("c_" + protocol, callbackRef, []));
     }
 
     public void addOnlineProtocol(string protocol, RValue callbackRef, NetworkArgs[] argv) {
-        _ = this.customOnlineProtocols.Append(new(protocol, callbackRef, argv));
+        this.customOnlineProtocols.Add(new("c_" + protocol, callbackRef, argv));
     }
 
     private RValue* AddOnlineProtocolDetour(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv) {
@@ -48,12 +60,31 @@ public unsafe class NetworkUtil : INetworkUtil {
         return returnValue;
     }
 
+    private void BypassScriptExistsDetour(RValue* returnValue, CInstance* self, CInstance* other, int argc, RValue* argv) {
+        if (argv[0].Type == RValueType.Int64) {
+            *returnValue = new(true);
+            return;
+        }
+        this.bypassScriptExistsHook?.OriginalFunction.Invoke(returnValue, self, other, argc, argv);
+    }
+
+    private void CallCustomFunctionDetour(RValue* returnValue, CInstance* self, CInstance* other, int argc, RValue* argv) {
+        if (argv[0].Type == RValueType.Int64) {
+            if (this.hooksRef.TryGetTarget(out var hooks)) {
+                var function = hooks.CreateWrapper<INetworkUtil.CallbackDelegate>(argv[0].ToLong(), out _);
+                function(argv[1]);
+            }
+            return;
+        }
+        this.callCustomFunctionHook?.OriginalFunction.Invoke(returnValue, self, other, argc, argv);
+    }
+
     public void callOnlineProtocol(string protocol) {
-        RValue[] args = [protocol];
+        RValue[] args = ["c_" + protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
         if (buffer.HasValue) {
-            args = [buffer.Value, protocol];
+            args = [buffer.Value, "c_" + protocol];
             this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
 
             args = [buffer.Value];
@@ -72,11 +103,11 @@ public unsafe class NetworkUtil : INetworkUtil {
     }
 
     public void callOnlineProtocol(string protocol, RValue[] argv) {
-        RValue[] args = [protocol];
+        RValue[] args = ["c_" + protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
         if (buffer.HasValue) {
-            args = [buffer.Value, protocol, ..argv];
+            args = [buffer.Value, "c_" + protocol, ..argv];
             this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
 
             args = [buffer.Value];
@@ -95,17 +126,17 @@ public unsafe class NetworkUtil : INetworkUtil {
     }
 
     public void callOnlineProtocol(string protocol, RValue buffer) {
-        RValue[] args = [buffer, protocol];
+        RValue[] args = [buffer, "c_" + protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 
         this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
     }
 
     public void callOnlineProtocol(string protocol, RValue buffer, RValue[] argv) {
-        RValue[] args = [buffer, protocol];
+        RValue[] args = [buffer, "c_" + protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 
-        args = [buffer, protocol, ..argv];
+        args = [buffer, "c_" + protocol, ..argv];
         this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
     }
 }

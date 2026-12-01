@@ -109,7 +109,7 @@ public unsafe class NetworkUtil : INetworkUtil {
         this.callCustomFunctionHook?.OriginalFunction.Invoke(returnValue, self, other, argc, argv);
     }
 
-    public void callOnlineProtocol(string protocol) {
+    public void sendOnlineProtocol(string protocol, int clientId = -1) {
         RValue[] args = [protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
@@ -122,8 +122,13 @@ public unsafe class NetworkUtil : INetworkUtil {
 
             var bufferSize = this.rnsReloaded.ExecuteCodeFunction("buffer_get_size", null, null, [buffer.Value])!.Value;
 
-            args = [buffer.Value, bufferSize];
-            this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_other_clients", null, null, args);
+            if (clientId == -1) {
+                args = [buffer.Value, bufferSize];
+                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_other_clients", null, null, args);
+            } else {
+                args = [clientId, buffer.Value];
+                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
+            }
 
             args = [buffer.Value];
             this.rnsReloaded.ExecuteCodeFunction("buffer_delete", null, null, args);
@@ -132,7 +137,7 @@ public unsafe class NetworkUtil : INetworkUtil {
         }
     }
 
-    public void callOnlineProtocol(string protocol, RValue[] argv) {
+    public void sendOnlineProtocol(string protocol, RValue[] argv, int clientId = -1) {
         RValue[] args = [protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
@@ -145,8 +150,13 @@ public unsafe class NetworkUtil : INetworkUtil {
 
             var bufferSize = this.rnsReloaded.ExecuteCodeFunction("buffer_get_size", null, null, [buffer.Value])!.Value;
 
-            args = [buffer.Value, bufferSize];
-            this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_other_clients", null, null, args);
+            if (clientId == -1) {
+                args = [buffer.Value, bufferSize];
+                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_other_clients", null, null, args);
+            } else {
+                args = [clientId, buffer.Value];
+                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
+            }
 
             args = [buffer.Value];
             this.rnsReloaded.ExecuteCodeFunction("buffer_delete", null, null, args);
@@ -155,14 +165,14 @@ public unsafe class NetworkUtil : INetworkUtil {
         }
     }
 
-    public void callOnlineProtocol(string protocol, RValue buffer) {
+    public void sendOnlineProtocol(string protocol, RValue buffer) {
         RValue[] args = [buffer, protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 
         this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
     }
 
-    public void callOnlineProtocol(string protocol, RValue buffer, RValue[] argv) {
+    public void sendOnlineProtocol(string protocol, RValue buffer, RValue[] argv) {
         RValue[] args = [buffer, protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 

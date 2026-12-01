@@ -60,17 +60,19 @@ public unsafe interface INetworkUtil {
     CallbackDelegate addOnlineProtocol(string protocol, CallbackDelegate callbackRef, NetworkArgs[] argv);
 
     /// <summary>
-    /// Creates a buffer and sends the protocol to everyone else
+    /// Creates a buffer and sends the protocol to the clientId
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
-    void callOnlineProtocol(string protocol);
+    /// <param name="clientId">Id of the client. -1 sends to everyone and 0 is the host</param>
+    void sendOnlineProtocol(string protocol, int clientId = -1);
 
     /// <summary>
-    /// Creates a buffer and sends the protocol to everyone else
+    /// Creates a buffer and sends the protocol to the clientId
     /// </summary>
     /// <param name="protocol">Name of the protocol</param>
+    /// <param name="clientId">Id of the client. -1 sends to everyone and 0 is the host</param>
     /// <param name="argv">List of arguments that will be sent to the callback</param>
-    void callOnlineProtocol(string protocol, RValue[] argv);
+    void sendOnlineProtocol(string protocol, RValue[] argv, int clientId = -1);
 
     /// <summary>
     /// Adds the protocol to an existing protocol buffer to be called upon
@@ -78,7 +80,7 @@ public unsafe interface INetworkUtil {
     /// <param name="protocol">Name of the protocol</param>
     /// <param name="buffer">Buffer to add protocol to</param>
     /// <remarks>Under the assumption that the buffer will sent to its destination on its own, as it's an existing buffer</remarks>
-    void callOnlineProtocol(string protocol, RValue buffer);
+    void sendOnlineProtocol(string protocol, RValue buffer);
 
     /// <summary>
     /// Adds the protocol to an existing protocol buffer to be called upon
@@ -87,5 +89,5 @@ public unsafe interface INetworkUtil {
     /// <param name="buffer">Buffer to add protocol to</param>
     /// <param name="argv">List of arguments that will be sent to the callback</param>
     /// <remarks>Under the assumption that the buffer will sent to its destination on its own, as it's an existing buffer</remarks>
-    void callOnlineProtocol(string protocol, RValue buffer, RValue[] argv);
+    void sendOnlineProtocol(string protocol, RValue buffer, RValue[] argv);
 }

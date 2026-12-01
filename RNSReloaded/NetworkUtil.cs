@@ -89,7 +89,7 @@ public unsafe class NetworkUtil : INetworkUtil {
         return callbackRef;
     }
 
-    public void sendOnlineProtocol(string protocol, int clientId = -1, params RValue[] argv) {
+    public RValue? createProtocolBuffer(string protocol, params RValue[] argv) {
         RValue[] args = [protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
@@ -97,31 +97,39 @@ public unsafe class NetworkUtil : INetworkUtil {
             args = [buffer.Value, protocol, ..argv];
             this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
 
-            args = [buffer.Value];
-            this.rnsReloaded.ExecuteScript("protobuild_buffer_end", null, null, args);
 
-            var bufferSize = this.rnsReloaded.ExecuteCodeFunction("buffer_get_size", null, null, [buffer.Value])!.Value;
-
-            if (clientId == -1) {
-                args = [buffer.Value, bufferSize];
-                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_other_clients", null, null, args);
-            } else {
-                args = [clientId, buffer.Value];
-                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
-            }
-
-            args = [buffer.Value];
-            this.rnsReloaded.ExecuteCodeFunction("buffer_delete", null, null, args);
         } else {
             this.logger.PrintMessage("Unable to allocate buffer for protocol: " + protocol, Color.Red);
         }
+
+        return buffer;
     }
 
-    public void sendOnlineProtocol(string protocol, RValue buffer, params RValue[] argv) {
-        RValue[] args = [buffer, protocol];
+    public void addProtocolToBuffer(string protocol, RValue existingBuffer, params RValue[] argv) {
+        RValue[] args = [existingBuffer, protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 
-        args = [buffer, protocol, ..argv];
+        args = [existingBuffer, protocol, ..argv];
         this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
+    }
+
+    public void sendProtocolBuffer(RValue existingBuffer, params int[] clientIds) {
+
+        RValue[] args = [existingBuffer];
+        this.rnsReloaded.ExecuteScript("protobuild_buffer_end", null, null, args);
+        if (clientIds.Length == 0) {
+            var bufferSize = this.rnsReloaded.ExecuteCodeFunction("buffer_get_size", null, null, [existingBuffer])!.Value;
+
+            args = [existingBuffer, bufferSize];
+            this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_other_clients", null, null, args);
+        } else {
+            foreach (var client in clientIds) {
+                args = [client, existingBuffer];
+                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
+            }
+        }
+
+        args = [existingBuffer];
+        this.rnsReloaded.ExecuteCodeFunction("buffer_delete", null, null, args);
     }
 }

@@ -35,45 +35,6 @@ public unsafe class NetworkUtil : INetworkUtil {
             }
         };
     }
-
-    public void addOnlineProtocol(string protocol, string callbackRef) {
-        var asset = this.rnsReloaded.ExecuteCodeFunction("asset_get_index", null, null, [callbackRef]);
-        if (asset.HasValue) {
-            this.customOnlineProtocols.Add(new(protocol, asset.Value, []));
-        } else {
-            this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to get asset of " + callbackRef, Color.Red);
-        }
-    }
-
-    public void addOnlineProtocol(string protocol, string callbackRef, NetworkArgs[] argv) {
-        var asset = this.rnsReloaded.ExecuteCodeFunction("asset_get_index", null, null, [callbackRef]);
-        if (asset.HasValue) {
-            this.customOnlineProtocols.Add(new(protocol, asset.Value, argv));
-        } else {
-            this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to get asset of " + callbackRef, Color.Red);
-        }
-    }
-
-    public INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef) {
-        if (this.hooksRef.TryGetTarget(out var hooks)) {
-            var wrapper = hooks.CreateReverseWrapper(callbackRef);
-            RValue callbackAddress = new(wrapper.NativeFunctionPtr);
-
-            this.customOnlineProtocols.Add(new(protocol, callbackAddress, []));
-        }
-        return callbackRef;
-    }
-
-    public INetworkUtil.CallbackDelegate addOnlineProtocol(string protocol, INetworkUtil.CallbackDelegate callbackRef, NetworkArgs[] argv) {
-        if (this.hooksRef.TryGetTarget(out var hooks)) {
-            var wrapper = hooks.CreateReverseWrapper(callbackRef);
-            RValue callbackAddress = new(wrapper.NativeFunctionPtr);
-
-            this.customOnlineProtocols.Add(new(protocol, callbackAddress, argv));
-        }
-        return callbackRef;
-    }
-
     private RValue* AddOnlineProtocolDetour(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv) {
         returnValue = this.addOnlineProtocolHook!.OriginalFunction(self, other, returnValue, argc, argv);
 
@@ -109,35 +70,26 @@ public unsafe class NetworkUtil : INetworkUtil {
         this.callCustomFunctionHook?.OriginalFunction.Invoke(returnValue, self, other, argc, argv);
     }
 
-    public void sendOnlineProtocol(string protocol, int clientId = -1) {
-        RValue[] args = [protocol];
-        var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
-
-        if (buffer.HasValue) {
-            args = [buffer.Value, protocol];
-            this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
-
-            args = [buffer.Value];
-            this.rnsReloaded.ExecuteScript("protobuild_buffer_end", null, null, args);
-
-            var bufferSize = this.rnsReloaded.ExecuteCodeFunction("buffer_get_size", null, null, [buffer.Value])!.Value;
-
-            if (clientId == -1) {
-                args = [buffer.Value, bufferSize];
-                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_other_clients", null, null, args);
-            } else {
-                args = [clientId, buffer.Value];
-                this.rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
-            }
-
-            args = [buffer.Value];
-            this.rnsReloaded.ExecuteCodeFunction("buffer_delete", null, null, args);
+    public void addProtocolDefinition(string protocol, string callbackRef, params NetworkArgs[] argv) {
+        var asset = this.rnsReloaded.ExecuteCodeFunction("asset_get_index", null, null, [callbackRef]);
+        if (asset.HasValue) {
+            this.customOnlineProtocols.Add(new(protocol, asset.Value, argv));
         } else {
-            this.logger.PrintMessage("Unable to allocate buffer for protocol: " + protocol, Color.Red);
+            this.logger.PrintMessage("RNSReloaded.NetworkUtil: Failed to get asset of " + callbackRef, Color.Red);
         }
     }
 
-    public void sendOnlineProtocol(string protocol, RValue[] argv, int clientId = -1) {
+    public INetworkUtil.CallbackDelegate addProtocolDefinition(string protocol, INetworkUtil.CallbackDelegate callbackRef, params NetworkArgs[] argv) {
+        if (this.hooksRef.TryGetTarget(out var hooks)) {
+            var wrapper = hooks.CreateReverseWrapper(callbackRef);
+            RValue callbackAddress = new(wrapper.NativeFunctionPtr);
+
+            this.customOnlineProtocols.Add(new(protocol, callbackAddress, argv));
+        }
+        return callbackRef;
+    }
+
+    public void sendOnlineProtocol(string protocol, int clientId = -1, params RValue[] argv) {
         RValue[] args = [protocol];
         var buffer = this.rnsReloaded.ExecuteScript("protobuild_buffer", null, null, args);
 
@@ -165,14 +117,7 @@ public unsafe class NetworkUtil : INetworkUtil {
         }
     }
 
-    public void sendOnlineProtocol(string protocol, RValue buffer) {
-        RValue[] args = [buffer, protocol];
-        this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
-
-        this.rnsReloaded.ExecuteScript("protobuild_encode_direct", null, null, args);
-    }
-
-    public void sendOnlineProtocol(string protocol, RValue buffer, RValue[] argv) {
+    public void sendOnlineProtocol(string protocol, RValue buffer, params RValue[] argv) {
         RValue[] args = [buffer, protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 

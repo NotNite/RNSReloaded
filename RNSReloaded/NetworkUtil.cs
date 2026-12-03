@@ -106,7 +106,15 @@ public unsafe class NetworkUtil : INetworkUtil {
     }
 
     public void addProtocolToBuffer(string protocol, RValue existingBuffer, params RValue[] argv) {
-        RValue[] args = [existingBuffer, protocol];
+        RValue[] args = [existingBuffer];
+
+        if (!(bool)this.rnsReloaded.ExecuteCodeFunction("buffer_exists", null, null, args)!.Value) {
+            this.logger.PrintMessage("Unable to find buffer: " + existingBuffer, Color.Red);
+
+            return;
+        }
+
+        args = [existingBuffer, protocol];
         this.rnsReloaded.ExecuteScript("protobuild_buffer_extend", null, null, args);
 
         args = [existingBuffer, protocol, ..argv];

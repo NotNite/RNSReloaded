@@ -12,6 +12,7 @@ public unsafe interface IRNSReloaded {
     public IUtil utils { get; }
     public IBattlePatterns battlePatterns { get; }
     public IBattleScripts battleScripts { get; }
+    public INetworkUtil networkUtils { get; }
 
     public void LimitOnlinePlay();
     public void registerVanillaMod(string name);

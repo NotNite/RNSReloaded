@@ -25,6 +25,7 @@ public unsafe class RNSReloaded : IRNSReloaded, IDisposable {
     public IUtil utils { get; private set; }
     public IBattleScripts battleScripts { get; private set; }
     public IBattlePatterns battlePatterns { get; private set; }
+    public INetworkUtil networkUtils { get; private set; }
 
     private List<string> fakeVanillaMods = [];
     private IHook<ScriptDelegate>? readsheetExternalHook;
@@ -49,6 +50,7 @@ public unsafe class RNSReloaded : IRNSReloaded, IDisposable {
         this.utils = new Util(this, this.logger);
         this.battleScripts = new BattleScripts(this, this.utils, this.logger);
         this.battlePatterns = new BattlePatterns(this, this.utils, this.logger);
+        this.networkUtils = new NetworkUtil(this, this.hooksRef, this.logger);
     }
 
     public void Dispose() {
